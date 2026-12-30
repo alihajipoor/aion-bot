@@ -153,6 +153,7 @@ test('purchase refusals, most useful first', () => {
   assert.equal(purchaseRefusal(f()), null);
   assert.equal(purchaseRefusal(f({ balance: 9 })), 'poor');
   assert.equal(purchaseRefusal(f({ stockPerMonth: 2, soldThisMonth: 2, balance: 0 })), 'sold-out');   // sold out says so, not "too poor"
+  assert.equal(purchaseRefusal(f({ stockPerMonth: 0, balance: 0 })), 'unavailable');                     // on show, not for sale: never "back next month"
   assert.equal(purchaseRefusal(f({ minMemberDays: 14, memberDays: 3 })), 'too-new');
 });
 

@@ -195,12 +195,19 @@ export interface PurchaseFacts {
   minMemberDays: number;
 }
 
-export type Refusal = 'inactive' | 'frozen' | 'sold-out' | 'limit' | 'too-new' | 'poor';
+export type Refusal = 'inactive' | 'frozen' | 'unavailable' | 'sold-out' | 'limit' | 'too-new' | 'poor';
+
+/**
+ * A monthly stock of 0 is a product kept on show but not for sale — unlike one
+ * that sold out this month, it does not come back on the 1st.
+ */
+export const isUnavailable = (stockPerMonth: number | null): boolean => stockPerMonth === 0;
 
 /** Why this purchase cannot go through, or null when it can. Order matters: the most useful reason first. */
 export function purchaseRefusal(f: PurchaseFacts): Refusal | null {
   if (!f.active) return 'inactive';
   if (f.frozen) return 'frozen';
+  if (isUnavailable(f.stockPerMonth)) return 'unavailable';
   if (f.stockPerMonth !== null && f.soldThisMonth >= f.stockPerMonth) return 'sold-out';
   if (f.perUserMonth !== null && f.boughtThisMonth >= f.perUserMonth) return 'limit';
   if (f.memberDays < f.minMemberDays) return 'too-new';
@@ -211,6 +218,7 @@ export function purchaseRefusal(f: PurchaseFacts): Refusal | null {
 export const REFUSAL_TEXT: Record<Refusal, string> = {
   inactive: 'In mahsool dige too shop nist.',
   frozen:   'Coin-hat movaghatan freeze shode. Ba Dev sohbat kon.',
+  unavailable: 'In mahsool felan namojood-e.',
   'sold-out': 'In mah tamoom shode — avval-e mah-e baad dobare miad.',
   limit:    'In mah be hadde-aksar-e kharid-e in mahsool residi.',
   'too-new': 'Baraye kharid bayad yekam bishtar too server boodi.',

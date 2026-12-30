@@ -9,7 +9,7 @@ import { HEADERS } from '../../lib/panelArt.js';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { getDb, memberJoins, ecoInviteCredits } from '@aion/db';
 import * as L from '../../lib/economy/ledger.js';
-import { voiceEarners, inviteDecision, inactivity, nextMonthStart } from '../../lib/economy/rules.js';
+import { voiceEarners, inviteDecision, inactivity, isUnavailable, nextMonthStart } from '../../lib/economy/rules.js';
 import { settings, loadSettings } from '../../lib/settings.js';
 import { hasRole } from '../../lib/roles.js';
 import { ELEVATED_ROLES } from '../../lib/sections.js';
@@ -281,6 +281,7 @@ export const shopButtons = () => new ActionRowBuilder<ButtonBuilder>().addCompon
 
 export function stockLine(p: L.ProductView): string {
   if (p.stockPerMonth === null) return '';
+  if (isUnavailable(p.stockPerMonth)) return ' · **namojood**';
   const left = Math.max(0, p.stockPerMonth - p.soldThisMonth);
   return left === 0 ? ' · **tamoom shod** — mah-e baad' : ` · ${left} ta baghi in mah`;
 }
@@ -315,11 +316,14 @@ export async function shopBody(g: Guild): Promise<MessageCreateOptions> {
       new StringSelectMenuBuilder().setCustomId(`${ECO}|pick`).setPlaceholder('🛍 Entekhab-e mahsool baraye kharid')
         .addOptions(products.slice(0, 25).map(p => ({
           label: p.name.slice(0, 100), value: String(p.id),
-          description: `${p.price} coin`.slice(0, 100),
+          description: `${p.price} coin${isUnavailable(p.stockPerMonth) ? ' · namojood' : ''}`.slice(0, 100),
         })))));
   }
-  box.addTextDisplayComponents(new TextDisplayBuilder().setContent(
-    `-# Mojoodi-ha avval-e har mah por mishe — mah-e baad ${t(nextMonthStart(new Date()), 'D')}`));
+  // Only promised when something on sale has a monthly stock to refill.
+  if (products.some(p => p.stockPerMonth)) {
+    box.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      `-# Mojoodi-ha avval-e har mah por mishe — mah-e baad ${t(nextMonthStart(new Date()), 'D')}`));
+  }
   box.addActionRowComponents(shopButtons());
   return { components: [box], ...(file ? { files: [file] } : {}), flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }

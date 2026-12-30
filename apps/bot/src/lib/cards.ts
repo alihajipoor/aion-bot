@@ -234,7 +234,7 @@ export async function renderShop(items: ShopItem[]): Promise<Buffer | null> {
           wrapName(p.name, textW),
           el('div', { ...RTL_ROW, alignItems: 'center', justifyContent: 'space-between', width: textW }, [
             say(`${fa(p.price)} سکه`, { fontSize: 22, fontWeight: 700, color: '#d6eaff', textShadow: `0 0 14px ${BRAND.blue}aa` }),
-            say(soldOut ? 'تمام شد' : p.left === null ? 'نامحدود' : `${fa(p.left)} عدد مانده`,
+            say(p.stock === 0 ? 'ناموجود' : soldOut ? 'تمام شد' : p.left === null ? 'نامحدود' : `${fa(p.left)} عدد مانده`,
               { fontSize: 15, color: soldOut ? '#ff8c8c' : BRAND.dim }),
           ]),
           ...(p.stock ? [bar(textW, (p.left ?? 0) / p.stock, 6)] : []),
@@ -248,7 +248,8 @@ export async function renderShop(items: ShopItem[]): Promise<Buffer | null> {
         el('div', { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }, [
           kicker('AION SHOP'),
           say('فروشگاه آیون', { fontSize: 46, fontWeight: 700 }),
-          say('با سکه‌ی آیون خرید کن — موجودی هر ماه دوباره پر می‌شه', { fontSize: 19, color: BRAND.dim }),
+          // Only promised when something on the card has a monthly stock to refill.
+          say(items.some(p => p.stock) ? 'با سکه‌ی آیون خرید کن — موجودی هر ماه دوباره پر می‌شه' : 'با سکه‌ی آیون خرید کن', { fontSize: 19, color: BRAND.dim }),
         ]),
         wordmark(36),
       ]),

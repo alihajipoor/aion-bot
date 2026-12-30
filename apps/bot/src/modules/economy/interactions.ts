@@ -5,7 +5,7 @@ import {
 } from 'discord.js';
 import { getDb } from '@aion/db';
 import * as L from '../../lib/economy/ledger.js';
-import { REFUSAL_TEXT } from '../../lib/economy/rules.js';
+import { REFUSAL_TEXT, isUnavailable } from '../../lib/economy/rules.js';
 import { settings } from '../../lib/settings.js';
 import { renderWallet, renderReceipt, avatarOf } from '../../lib/cards.js';
 import { decideOrder, cancelOwnOrder, decideInvite, type Act } from './service.js';
@@ -99,20 +99,21 @@ async function confirmCard(g: Guild, member: GuildMember, productId: number): Pr
   if (!p) return eph('In mahsool dige too shop nist.');
   const a = await L.getAccount(db(), g.id, member.id);
   const balance = a?.balance ?? 0;
+  const gone = isUnavailable(p.stockPerMonth);
+  const can = !gone && balance >= p.price;
   const lines = [
     `## 🛍 ${p.name}`,
     ...(p.description ? [p.description] : []),
     `Gheymat: **${p.price}** coin${stockLine(p)}`,
-    `Mojoodi-e to: **${balance}** coin${balance >= p.price ? ` → baad az kharid **${balance - p.price}**` : ''}`,
+    `Mojoodi-e to: **${balance}** coin${can ? ` → baad az kharid **${balance - p.price}**` : ''}`,
     ...(p.note ? ['', `📌 ${p.note}`] : []),
     '',
     '-# Baad az kharid, Dev sefaresh ro barresi mikone va code ro DM mifreste. Ta tahvil, mitooni az `/orders` laghvesh koni va coin-et bargarde.',
   ];
-  const can = balance >= p.price;
   return eph(lines.join('\n'), {
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder().setCustomId(`${ECO}|buy|${p.id}|${p.price}`)
-        .setLabel(can ? `Kharid ba ${p.price} coin` : 'Coin-et kafi nist').setEmoji('🛒')
+        .setLabel(gone ? 'Namojood' : can ? `Kharid ba ${p.price} coin` : 'Coin-et kafi nist').setEmoji('🛒')
         .setStyle(ButtonStyle.Success).setDisabled(!can))],
   });
 }
